@@ -12,6 +12,23 @@
 
   </head>
   <body>
+    <!-- Static copy of the React contact form so Netlify detects it at build time. Keep fields in sync with src/pages/Contact.jsx. -->
+    <div style="display:none" aria-hidden="true">
+      <form name="contact" method="POST" data-netlify="true" data-netlify-honeypot="bot-field" hidden>
+        <input type="hidden" name="form-name" value="contact" />
+        <input name="bot-field" />
+        <select name="role">
+          <option>Crop farmer / co-operative</option>
+          <option>Poultry farmer / feed miller</option>
+          <option>Investor / development partner</option>
+          <option>Government / media / other</option>
+        </select>
+        <input type="text" name="name" />
+        <input type="tel" name="phone" />
+        <input type="email" name="email" />
+        <textarea name="message"></textarea>
+      </form>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

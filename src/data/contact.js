@@ -6,6 +6,4 @@ export const contact = {
   address: 'Mantukwa, Sunyani West, Bono Region',
   openingHours: '9am–5pm, Mon–Fri',
   responseTime: '2 working days',
- 
-  formEndpoint: '',
 };

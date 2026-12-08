@@ -8,7 +8,7 @@ const roles = [
   'Government / media / other',
 ];
 
-const emptyForm = { role: roles[0], name: '', phone: '', email: '', message: '', company: '' };
+const emptyForm = { role: roles[0], name: '', phone: '', email: '', message: '' };
 
 // Length caps keep payloads sane and stop oversized WhatsApp links / form posts.
 const LIMITS = { name: 100, phone: 20, email: 254, message: 2000 };
@@ -18,7 +18,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function Contact() {
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState('idle'); // idle | sending | sent | whatsapp | error
+  const [status, setStatus] = useState('idle'); // idle | sending | sent | error
 
   const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -35,39 +35,25 @@ export default function Contact() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    // Honeypot: real visitors never see or fill the hidden "company" field; bots usually do.
-    if (form.company) {
-      setStatus('sent');
-      return;
-    }
+    if (status === 'sending') return;
     if (!validate()) return;
 
-    const { company: _honeypot, ...payload } = form;
-    void _honeypot;
-
-    if (!contact.formEndpoint) {
-      const text = [
-        `Hi, I'm ${payload.name.trim()} (${payload.role}).`,
-        `Phone: ${payload.phone.trim()}`,
-        payload.email.trim() && `Email: ${payload.email.trim()}`,
-        payload.message.trim(),
-      ]
-        .filter(Boolean)
-        .join('\n');
-      window.open(`${contact.whatsappUrl}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-      setStatus('whatsapp');
-      return;
-    }
+    const formEl = e.currentTarget;
+    // Includes form-name=contact (hidden input) and bot-field, which Netlify uses to filter spam.
+    const formData = new FormData(formEl);
+    formData.set('form-name', 'contact');
 
     setStatus('sending');
     try {
-      const res = await fetch(contact.formEndpoint, {
+      const res = await fetch('/', {
         method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(formData).toString(),
       });
-      if (!res.ok) throw new Error('Request failed');
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+      formEl.reset();
       setForm(emptyForm);
+      setErrors({});
       setStatus('sent');
     } catch {
       setStatus('error');
@@ -88,12 +74,22 @@ export default function Contact() {
 
       <section className="contact-section">
         <div className="contact-inner">
-          <form className="contact-form" onSubmit={handleSubmit} noValidate>
-            {/* Honeypot field for spam bots; hidden from people and screen readers. */}
-            <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
-              <label htmlFor="company">Company</label>
-              <input id="company" name="company" type="text" tabIndex={-1} autoComplete="off" value={form.company} onChange={update} />
-            </div>
+          <form
+            className="contact-form"
+            name="contact"
+            method="POST"
+            data-netlify="true"
+            data-netlify-honeypot="bot-field"
+            onSubmit={handleSubmit}
+            noValidate
+          >
+            <input type="hidden" name="form-name" value="contact" />
+            {/* Honeypot for spam bots; Netlify discards submissions where it is filled. */}
+            <p hidden>
+              <label>
+                Don't fill this out: <input name="bot-field" tabIndex={-1} autoComplete="off" />
+              </label>
+            </p>
 
             <div className="contact-field">
               <label htmlFor="role">I am a…</label>
@@ -178,17 +174,25 @@ export default function Contact() {
                 Thanks. We've received your message and will reply within {contact.responseTime}.
               </p>
             )}
-            {status === 'whatsapp' && (
-              <p role="status" className="contact-status">
-                WhatsApp has opened with your message ready. Press send there and we'll reply within{' '}
-                {contact.responseTime}.
-              </p>
-            )}
             {status === 'error' && (
               <p role="alert" className="contact-status contact-status-error">
-                Something went wrong. Please try again, or WhatsApp us directly.
+                Sorry, your message couldn't be sent. Please try again, or reach us on{' '}
+                <a href={contact.whatsappUrl} target="_blank" rel="noopener noreferrer">
+                  WhatsApp
+                </a>{' '}
+                or at <a href={`mailto:${contact.email}`}>{contact.email}</a>.
               </p>
             )}
+
+            {/* A plain link, separate from the submit action: it never sends the form. */}
+            <a
+              href={contact.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-outline-forest contact-whatsapp-link"
+            >
+              Or chat with us on WhatsApp
+            </a>
           </form>
 
           <aside className="contact-side">
