@@ -27,7 +27,8 @@ export default function Contact() {
     if (!form.name.trim()) next.name = 'Please enter your name.';
     if (!form.phone.trim()) next.phone = 'Please enter a phone number.';
     else if (!PHONE_RE.test(form.phone.trim())) next.phone = 'Please enter a valid phone number.';
-    if (form.email.trim() && !EMAIL_RE.test(form.email.trim())) next.email = 'Please enter a valid email address.';
+    if (!form.email.trim()) next.email = 'Please enter your email address.';
+    else if (!EMAIL_RE.test(form.email.trim())) next.email = 'Please enter a valid email address.';
     if (!roles.includes(form.role)) next.role = 'Please choose an option.';
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -137,7 +138,7 @@ export default function Contact() {
             </div>
 
             <div className="contact-field">
-              <label htmlFor="email">Email (optional)</label>
+              <label htmlFor="email">Email</label>
               <input
                 id="email"
                 name="email"
